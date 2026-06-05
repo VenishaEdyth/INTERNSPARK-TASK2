@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quiz App</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.11.0/dist/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeede8;
+    --text: #1a1a19;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --border: rgba(0,0,0,0.15);
+    --border2: rgba(0,0,0,0.3);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+ 
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --bg2: #2a2a28;
+      --bg3: #333331;
+      --text: #f1efe8;
+      --text2: #b4b2a9;
+      --text3: #888780;
+      --border: rgba(255,255,255,0.15);
+      --border2: rgba(255,255,255,0.3);
+    }
+  }
+ 
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+ 
+  #qa {
+    width: 100%;
+    max-width: 620px;
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    border: 0.5px solid var(--border);
+  }
+ 
+  .screen { display: none; }
+  .screen.active { display: block; }
+ 
+  .h1 { font-size: 22px; font-weight: 500; color: var(--text); }
+  .sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+ 
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 1.25rem;
+  }
+ 
+  .cat-btn {
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem .75rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+    color: var(--text);
+  }
+  .cat-btn:hover {
+    border-color: var(--border2);
+    background: var(--bg2);
+    transform: translateY(-1px);
+  }
+  .cat-btn .icon { font-size: 26px; display: block; margin-bottom: 6px; }
+  .cat-btn .label { font-size: 13px; font-weight: 500; }
+  .cat-btn .count { font-size: 11px; color: var(--text3); margin-top: 2px; }
+ 
+  .progress-bar {
+    height: 4px;
+    background: var(--bg2);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #534AB7;
+    border-radius: 4px;
+    transition: width .4s ease;
+  }
+ 
+  .q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    font-size: 13px;
+    color: var(--text2);
+  }
+ 
+  .q-text {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+ 
+  .options { display: grid; gap: 8px; }
+ 
+  .opt-btn {
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    border-radius: var(--radius-md);
+    padding: .85rem 1rem;
+    text-align: left;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+    transition: all .15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--border2);
+    background: var(--bg2);
+  }
+  .opt-btn.correct { border-color: #1D9E75 !important; background: #E1F5EE !important; color: #085041 !important; }
+  .opt-btn.wrong   { border-color: #A32D2D !important; background: #FCEBEB !important; color: #501313 !important; }
+  .opt-btn.reveal  { border-color: #1D9E75 !important; background: #E1F5EE !important; color: #085041 !important; }
+  .opt-btn:disabled { cursor: default; }
+ 
+  .opt-key {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500;
+    flex-shrink: 0;
+    color: var(--text2);
+  }
+ 
+  .feedback {
+    margin-top: 1rem;
+    padding: .85rem 1rem;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok  { background: #E1F5EE; color: #085041; border: 0.5px solid #5DCAA5; }
+  .feedback.bad { background: #FCEBEB; color: #501313; border: 0.5px solid #F09595; }
+ 
+  .next-btn {
+    margin-top: 1.25rem;
+    width: 100%;
+    padding: .85rem;
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    border-radius: var(--radius-md);
+    font-size: 14px; font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    transition: all .15s;
+    display: none;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:hover { background: var(--bg2); }
+ 
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 1.5rem 0;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    text-align: center;
+  }
+  .stat-val { font-size: 26px; font-weight: 500; color: var(--text); }
+  .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 3px; }
+ 
+  .result-msg { font-size: 15px; color: var(--text2); line-height: 1.6; margin: 1rem 0 1.5rem; }
+ 
+  .review-list {
+    display: grid; gap: 8px;
+    margin-top: 1rem;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .review-item {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: .75rem 1rem;
+    font-size: 13px;
+  }
+  .review-q { font-weight: 500; margin-bottom: 4px; color: var(--text); }
+  .review-a { color: var(--text2); }
+  .tag-correct { color: #0F6E56; }
+  .tag-wrong   { color: #A32D2D; }
+ 
+  .action-row { display: flex; gap: 8px; margin-top: 1.25rem; }
+  .action-row button {
+    flex: 1; padding: .75rem;
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    border-radius: var(--radius-md);
+    font-size: 13px; font-weight: 500;
+    color: var(--text); cursor: pointer;
+    transition: background .15s;
+  }
+  .action-row button:hover { background: var(--bg2); }
+ 
+  .streak-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #FAEEDA; color: #633806;
+    border-radius: var(--radius-md);
+    padding: 3px 8px; font-size: 11px; font-weight: 500;
+  }
+</style>
+</head>
+<body>
+ 
+<div id="qa">
+ 
+  <!-- Home Screen -->
+  <div id="home" class="screen active">
+    <p class="h1">Quiz time</p>
+    <p class="sub">Pick a category to begin</p>
+    <div class="cat-grid" id="cat-grid"></div>
+  </div>
+ 
+  <!-- Quiz Screen -->
+  <div id="quiz" class="screen">
+    <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+    <div class="q-meta">
+      <span id="q-counter"></span>
+      <span id="q-category"></span>
+      <span id="streak-el"></span>
+    </div>
+    <p class="q-text" id="q-text"></p>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn"></button>
+  </div>
+ 
+  <!-- Result Screen -->
+  <div id="result" class="screen">
+    <p class="h1" id="res-title"></p>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="res-score"></div><div class="stat-lbl">Score</div></div>
+      <div class="stat-card"><div class="stat-val" id="res-correct"></div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-card"><div class="stat-val" id="res-streak"></div><div class="stat-lbl">Best streak</div></div>
+    </div>
+    <p class="result-msg" id="res-msg"></p>
+    <p style="font-size:13px;font-weight:500;color:var(--text2);margin-bottom:8px">Review answers</p>
+    <div class="review-list" id="review-list"></div>
+    <div class="action-row">
+      <button onclick="restartSame()">↺ Try again</button>
+      <button onclick="goHome()">⌂ Home</button>
+    </div>
+  </div>
+ 
+</div>
+ 
+<script>
+const QUESTIONS = {
+  "Science": { icon: "🔬", qs: [
+    { q: "What planet is closest to the sun?", opts: ["Mercury","Venus","Earth","Mars"], ans: 0, exp: "Mercury orbits at ~57.9 million km from the sun, making it the closest." },
+    { q: "What is the chemical symbol for gold?", opts: ["Go","Gd","Au","Ag"], ans: 2, exp: "Au comes from the Latin word 'Aurum'. Silver is Ag, from 'Argentum'." },
+    { q: "How many bones are in the adult human body?", opts: ["196","206","216","226"], ans: 1, exp: "Adults have 206 bones. Babies are born with ~270, which fuse over time." },
+    { q: "What gas do plants absorb during photosynthesis?", opts: ["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"], ans: 2, exp: "Plants absorb CO₂ and release O₂ as a by-product of photosynthesis." },
+    { q: "What is the speed of light (approx)?", opts: ["300 km/s","3,000 km/s","300,000 km/s","3,000,000 km/s"], ans: 2, exp: "Light travels at ~299,792 km/s in a vacuum." },
+    { q: "Which organ produces insulin?", opts: ["Liver","Kidney","Stomach","Pancreas"], ans: 3, exp: "The pancreas produces insulin, which regulates blood sugar levels." },
+  ]},
+  "History": { icon: "🏛️", qs: [
+    { q: "In what year did World War II end?", opts: ["1943","1944","1945","1946"], ans: 2, exp: "WWII ended in 1945 — Germany surrendered in May, Japan in September." },
+    { q: "Who was the first person to walk on the moon?", opts: ["Buzz Aldrin","Yuri Gagarin","Neil Armstrong","John Glenn"], ans: 2, exp: "Neil Armstrong stepped onto the moon on July 21, 1969, during Apollo 11." },
+    { q: "Which ancient wonder was located in Alexandria?", opts: ["Colossus","Hanging Gardens","Great Lighthouse","Artemis Temple"], ans: 2, exp: "The Lighthouse of Alexandria stood on the island of Pharos." },
+    { q: "The Renaissance began in which country?", opts: ["France","England","Germany","Italy"], ans: 3, exp: "The Renaissance originated in Italy (Florence) in the 14th–15th century." },
+    { q: "Which empire built the Colosseum?", opts: ["Greek","Roman","Ottoman","Byzantine"], ans: 1, exp: "The Roman Colosseum was completed in 80 AD under Emperor Titus." },
+    { q: "Who was involved in sealing the Magna Carta?", opts: ["King John","Pope Innocent III","Barons & King John","Henry II"], ans: 2, exp: "The Magna Carta was sealed by King John in 1215, under pressure from rebellious barons." },
+  ]},
+  "Tech": { icon: "💻", qs: [
+    { q: "What does 'HTML' stand for?", opts: ["Hyper Markup Text Language","HyperText Markup Language","High Transfer Markup Language","Hyper Terminal Markup Logic"], ans: 1, exp: "HTML = HyperText Markup Language — the backbone of web pages." },
+    { q: "Which company created JavaScript?", opts: ["Microsoft","Apple","Netscape","Google"], ans: 2, exp: "Brendan Eich created JavaScript at Netscape in 1995." },
+    { q: "What does CPU stand for?", opts: ["Central Processing Unit","Core Programming Unit","Computer Power Unit","Central Program Utility"], ans: 0, exp: "CPU = Central Processing Unit — the primary processor of a computer." },
+    { q: "What is the binary representation of 10?", opts: ["0110","1001","1010","1100"], ans: 2, exp: "10 in binary is 1010 (= 8 + 2 in decimal)." },
+    { q: "Which language is primarily used for iOS development?", opts: ["Kotlin","Swift","Java","Ruby"], ans: 1, exp: "Swift, launched by Apple in 2014, is the primary language for iOS apps." },
+    { q: "What does 'API' stand for?", opts: ["Applied Program Interface","Application Programming Interface","Automated Process Integration","App Protocol Interface"], ans: 1, exp: "API = Application Programming Interface — rules for software communication." },
+  ]},
+  "Geography": { icon: "🌍", qs: [
+    { q: "What is the longest river in the world?", opts: ["Amazon","Nile","Yangtze","Mississippi"], ans: 1, exp: "The Nile stretches ~6,650 km through northeastern Africa." },
+    { q: "Which country has the most natural lakes?", opts: ["Russia","USA","Brazil","Canada"], ans: 3, exp: "Canada has over 2 million lakes — more than any other country." },
+    { q: "What is the capital of Australia?", opts: ["Sydney","Melbourne","Canberra","Brisbane"], ans: 2, exp: "Canberra is Australia's capital — a compromise between Sydney and Melbourne." },
+    { q: "Mount Everest is in which mountain range?", opts: ["Andes","Alps","Himalayas","Rockies"], ans: 2, exp: "Everest sits in the Himalayas on the Nepal–Tibet border at 8,849 m." },
+    { q: "Which ocean is the largest?", opts: ["Atlantic","Indian","Arctic","Pacific"], ans: 3, exp: "The Pacific Ocean covers ~165 million km²." },
+    { q: "How many countries are in Africa?", opts: ["44","54","64","74"], ans: 1, exp: "Africa has 54 recognised sovereign countries — the most of any continent." },
+  ]},
+};
+ 
+const cats = Object.keys(QUESTIONS);
+let state = {};
+ 
+function goHome() { show("home"); }
+ 
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+ 
+function buildHome() {
+  document.getElementById("cat-grid").innerHTML = cats.map(c => `
+    <button class="cat-btn" onclick="startQuiz('${c}')">
+      <span class="icon">${QUESTIONS[c].icon}</span>
+      <span class="label">${c}</span>
+      <span class="count">${QUESTIONS[c].qs.length} questions</span>
+    </button>
+  `).join("");
+}
+ 
+function startQuiz(cat) {
+  state = { cat, qs: shuffle([...QUESTIONS[cat].qs]), idx: 0, score: 0, correct: 0, streak: 0, bestStreak: 0, history: [] };
+  document.getElementById("q-category").textContent = cat;
+  show("quiz");
+  renderQ();
+}
+ 
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+ 
+function renderQ() {
+  const { qs, idx } = state;
+  const q = qs[idx];
+  const total = qs.length;
+  document.getElementById("prog").style.width = `${(idx / total) * 100}%`;
+  document.getElementById("q-counter").textContent = `${idx + 1} / ${total}`;
+  document.getElementById("q-text").textContent = q.q;
+ 
+  const el = document.getElementById("streak-el");
+  el.innerHTML = state.streak >= 2
+    ? `<span class="streak-badge">🔥 ${state.streak} streak</span>` : "";
+ 
+  const letters = ["A", "B", "C", "D"];
+  const shuffledIdxs = shuffle([0, 1, 2, 3]);
+  const ansShuffled = shuffledIdxs.indexOf(q.ans);
+ 
+  document.getElementById("options").innerHTML = shuffledIdxs.map((oi, li) => `
+    <button class="opt-btn" data-idx="${li}" data-real="${oi}" onclick="pick(this,${ansShuffled})">
+      <span class="opt-key">${letters[li]}</span>
+      ${q.opts[oi]}
+    </button>
+  `).join("");
+ 
+  document.getElementById("feedback").className = "feedback";
+  document.getElementById("next-btn").className = "next-btn";
+}
+ 
+function pick(btn, correctLi) {
+  const chosen = parseInt(btn.dataset.idx);
+  const btns = document.querySelectorAll(".opt-btn");
+  btns.forEach(b => b.disabled = true);
+ 
+  const isCorrect = chosen === correctLi;
+  const q = state.qs[state.idx];
+ 
+  if (isCorrect) {
+    btn.classList.add("correct");
+    btn.querySelector(".opt-key").textContent = "✓";
+    state.correct++;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    state.score += 10 + (state.streak > 1 ? (state.streak - 1) * 2 : 0);
+  } else {
+    btn.classList.add("wrong");
+    btn.querySelector(".opt-key").textContent = "✗";
+    state.streak = 0;
+    btns.forEach(b => { if (parseInt(b.dataset.idx) === correctLi) b.classList.add("reveal"); });
+  }
+ 
+  const fb = document.getElementById("feedback");
+  fb.className = "feedback show " + (isCorrect ? "ok" : "bad");
+  fb.textContent = (isCorrect ? "✓ Correct — " : "✗ Incorrect — ") + q.exp;
+ 
+  state.history.push({ q: q.q, chosen: q.opts[parseInt(btns[chosen].dataset.real)], correct: q.opts[q.ans], ok: isCorrect });
+ 
+  const nb = document.getElementById("next-btn");
+  nb.className = "next-btn show";
+  nb.textContent = state.idx < state.qs.length - 1 ? "Next question →" : "See results →";
+  nb.onclick = advance;
+}
+ 
+function advance() {
+  state.idx++;
+  state.idx >= state.qs.length ? showResult() : renderQ();
+}
+ 
+function showResult() {
+  document.getElementById("prog").style.width = "100%";
+  const pct = Math.round((state.correct / state.qs.length) * 100);
+  document.getElementById("res-title").textContent = pct >= 80 ? "Excellent work! 🎉" : pct >= 50 ? "Good effort! 💪" : "Keep practising! 📚";
+  document.getElementById("res-score").textContent = state.score;
+  document.getElementById("res-correct").textContent = `${state.correct}/${state.qs.length}`;
+  document.getElementById("res-streak").textContent = state.bestStreak;
+  document.getElementById("res-msg").textContent = `You got ${state.correct} of ${state.qs.length} right in ${state.cat} (${pct}%). ${state.bestStreak >= 3 ? `Impressive ${state.bestStreak}-answer streak!` : "Chain correct answers to boost your score."}`;
+  document.getElementById("review-list").innerHTML = state.history.map(h => `
+    <div class="review-item">
+      <div class="review-q">${h.q}</div>
+      <div class="review-a">
+        <span class="${h.ok ? "tag-correct" : "tag-wrong"}">${h.ok ? "✓" : "✗"} Your answer:</span> ${h.chosen}
+        ${!h.ok ? `· <span class="tag-correct">Correct: ${h.correct}</span>` : ""}
+      </div>
+    </div>
+  `).join("");
+  show("result");
+}
+ 
+function restartSame() { startQuiz(state.cat); }
+ 
+buildHome();
+</script>
+</body>
+</html>
